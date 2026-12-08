@@ -13,6 +13,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.logging.Logger;
 
 /**
  * Cliente da API de pedidos. Usa o HttpClient do próprio JDK (sem dependências extras).
@@ -24,6 +25,7 @@ public class OrderApiClient {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(4);
+    private static final Logger LOG = Logger.getLogger(OrderApiClient.class.getName());
 
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
@@ -58,15 +60,23 @@ public class OrderApiClient {
                 .build();
 
         try {
+            long httpStart = System.nanoTime();
             HttpResponse<String> response =
                     httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            long httpMs = (System.nanoTime() - httpStart) / 1_000_000;
 
             if (response.statusCode() != 200) {
                 throw new ApiException("A API respondeu com status HTTP " + response.statusCode());
             }
 
-            return objectMapper.readValue(response.body(), new TypeReference<List<OrderDto>>() {
+            long jsonStart = System.nanoTime();
+            List<OrderDto> orders = objectMapper.readValue(response.body(), new TypeReference<List<OrderDto>>() {
             });
+            long jsonMs = (System.nanoTime() - jsonStart) / 1_000_000;
+
+            // Log temporário de diagnóstico de latência
+            LOG.info("TEMPOS-API http=" + httpMs + "ms json=" + jsonMs + "ms pedidos=" + orders.size());
+            return orders;
         } catch (IOException e) {
             throw new ApiException("Falha ao consultar a API de pedidos", e);
         } catch (InterruptedException e) {
