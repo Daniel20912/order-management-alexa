@@ -1,26 +1,27 @@
-package com.danieloliveira;
+package com.danieloliveira.orderalexa.handlers;
 
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.RequestHandler;
-import com.amazon.ask.model.LaunchRequest;
 import com.amazon.ask.model.Response;
 
 import java.util.Optional;
 
-import static com.amazon.ask.request.Predicates.requestType;
+import static com.amazon.ask.request.Predicates.intentName;
 
-public class LaunchRequestHandler implements RequestHandler {
+/**
+ * "Parar" e "Cancelar": encerra a conversa com uma despedida curta.
+ */
+public class CancelAndStopIntentHandler implements RequestHandler {
+
     @Override
     public boolean canHandle(HandlerInput input) {
-        return input.matches(requestType(LaunchRequest.class));
+        return input.matches(intentName("AMAZON.StopIntent").or(intentName("AMAZON.CancelIntent")));
     }
 
     @Override
     public Optional<Response> handle(HandlerInput input) {
-        String speech = "Olá! A integração com o sistema de encomendas está funcionando.";
-
         return input.getResponseBuilder()
-                .withSpeech(speech)
+                .withSpeech("Até logo!")
                 .withShouldEndSession(true)
                 .build();
     }
